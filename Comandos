@@ -1,0 +1,103 @@
+Guía Completa: Issabel PBX en Digital Ocean
+Te doy el paso a paso completo de todo el proceso.
+
+PASO 1: Crear VM en Digital Ocean con Rocky Linux
+
+Ingresa a cloud.digitalocean.com y haz login
+Click en Create → Droplets
+Configura el Droplet:
+
+Region: La más cercana (ej: New York o Toronto)
+OS: Rocky Linux → versión 9.x (la más reciente)
+Plan: Basic → Regular → mínimo 2GB RAM / 1 vCPU / 50GB SSD (recomendado 4GB para PBX)
+Authentication: SSH Key o Password (guarda bien las credenciales)
+Hostname: issabel-pbx
+
+
+Click Create Droplet y espera ~1 minuto
+Anota la IP pública del Droplet (ej: 192.168.X.X)
+
+
+PASO 2: Ingresar a Rocky Linux y ejecutar el NetInstall
+Conectarte por SSH:
+bashssh root@TU_IP_DEL_DROPLET
+Una vez dentro, ejecutar el script de instalación:
+bash# Actualizar el sistema primero
+dnf update -y
+
+# Instalar wget si no está disponible
+dnf install wget -y
+
+# Descargar el script de netinstall de Issabel 5
+wget "https://psychz.dl.sourceforge.net/project/issabelpbx/Issabel%205/issabel5-netinstall.sh?viasf=1" -O issabel5-netinstall.sh
+
+# Dar permisos de ejecución
+chmod +x issabel5-netinstall.sh
+
+# Ejecutar el instalador
+bash issabel5-netinstall.sh
+
+⚠️ Este proceso toma entre 20–40 minutos. No cierres la terminal. Si usas Windows usa PuTTY o Windows Terminal. En Mac/Linux usa la terminal nativa.
+
+Durante la instalación te pedirá:
+
+Password para MySQL/MariaDB → ponle una contraseña segura y anótala
+Password para el admin web → puedes dejarlo como issabel o cambiarlo
+
+Al finalizar, reiniciar:
+bashreboot
+
+PASO 3: Acceder al entorno web de Issabel
+
+Abre tu navegador
+Ingresa: http://TU_IP_DEL_DROPLET
+Aparecerá la pantalla de login de Issabel
+Credenciales por defecto:
+
+Usuario: admin
+Contraseña: issabel (o la que configuraste)
+
+
+
+
+💡 Si no carga, espera 2–3 minutos más y vuelve a intentar. También asegúrate que el firewall de Digital Ocean permita los puertos 80, 443, 5060 (SIP) y 10000–20000 (RTP).
+
+Abrir puertos en Digital Ocean (Firewall):
+En el panel de DO → Networking → Firewalls → Crear regla o usar la del Droplet:
+PuertoProtocoloUso22TCPSSH80TCPWeb HTTP443TCPWeb HTTPS5060UDP/TCPSIP10000–20000UDPRTP (audio)
+
+PASO 4: Crear las 2 extensiones en Issabel
+Extensión 2220:
+
+En el panel web ve a: PBX → PBX Configuration → Extensions
+Click en Add Extension
+Selecciona Generic SIP Device → Submit
+Completa los campos:
+
+User Extension: 2220
+Display Name: Extension 2220
+Secret: Teletubies123$
+Voicemail: Disabled (opcional)
+
+
+Click Submit → luego Apply Config (botón rojo arriba)
+
+Extensión 2221:
+
+Repite el proceso → Add Extension → Generic SIP Device
+Completa:
+
+User Extension: 2221
+Display Name: Extension 2221
+Secret: Teletubies123$
+
+
+Click Submit → Apply Config
+
+
+PASO 5: Instalar y configurar MicroSIP con la extensión 2221
+5.1 — Descargar MicroSIP
+
+Ve a: https://www.microsip.org/downloads
+Descarga MicroSIP (versión estándar para Windows)
+Instálalo normalmente (siguiente → siguiente → instalar)
